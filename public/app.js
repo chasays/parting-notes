@@ -4,6 +4,7 @@ const [, role, id] = route ?? [];
 const token = location.hash.slice(1);
 const endpoint = '/api/cards/' + id + '/' + role;
 const tokenPattern = /^[a-f0-9]{48}$/;
+const displayLocale = 'en-US';
 const yearMs = 366 * 86400000;
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const calm = () => motion.matches;
@@ -216,17 +217,17 @@ function busy(element, label) {
 }
 
 function dateLabel(timestamp) {
-  return new Intl.DateTimeFormat(undefined, { dateStyle: 'full', timeStyle: 'short' }).format(timestamp);
+  return new Intl.DateTimeFormat(displayLocale, { dateStyle: 'full', timeStyle: 'short' }).format(timestamp);
 }
 
 function shortDate(timestamp) {
-  return new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(timestamp);
+  return new Intl.DateTimeFormat(displayLocale, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(timestamp);
 }
 
 function relative(timestamp) {
   const diff = timestamp - Date.now();
   const size = Math.abs(diff);
-  const format = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
+  const format = new Intl.RelativeTimeFormat(displayLocale, { numeric: 'auto' });
   if (size < 3600000) return format.format(Math.round(diff / 60000), 'minute');
   if (size < 2 * 86400000) return format.format(Math.round(diff / 3600000), 'hour');
   return format.format(Math.round(diff / 86400000), 'day');
@@ -921,8 +922,8 @@ function presetTimes() {
   const today = new Date();
   let toFriday = (5 - today.getDay() + 7) % 7;
   if (toFriday === 0 && today.getHours() >= 16) toFriday = 7;
-  const time = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
-  const day = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  const time = new Intl.DateTimeFormat(displayLocale, { hour: 'numeric', minute: '2-digit' });
+  const day = new Intl.DateTimeFormat(displayLocale, { weekday: 'short', month: 'short', day: 'numeric' });
   return [
     ['Tomorrow', at(1, 16), date => time.format(date)],
     [toFriday === 0 ? 'Today' : toFriday === 7 ? 'Next Friday' : 'Friday', at(toFriday, 16), date => time.format(date)],
@@ -1017,7 +1018,10 @@ function setupCreate() {
     if (index === 2) {
       check();
       if (!when.value) return 'Choose when the card opens.';
-      if (!when.checkValidity()) return when.validationMessage;
+      if (when.validity.customError) return when.validationMessage;
+      if (when.validity.rangeUnderflow) return 'Choose a time at least one minute from now.';
+      if (when.validity.rangeOverflow) return 'Choose a time within the next year.';
+      if (!when.validity.valid) return 'Enter a valid date and time.';
     }
     return '';
   };
