@@ -317,6 +317,7 @@ function guest(card) {
   const announce = form.querySelector('.visually-hidden');
   const draftKey = 'pn-draft:' + id;
   const draft = storage('get', draftKey);
+  let submissionId = draft?.submissionId ?? crypto.randomUUID();
   if (draft) {
     name.value = draft.name ?? '';
     message.value = draft.message ?? '';
@@ -333,13 +334,14 @@ function guest(card) {
   update();
   form.addEventListener('input', () => {
     update();
-    storage('set', draftKey, { name: name.value, message: message.value });
+    submissionId = crypto.randomUUID();
+    storage('set', draftKey, { name: name.value, message: message.value, submissionId });
   });
   message.addEventListener('keydown', event => {
     if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) form.requestSubmit();
   });
   bindForm(form, async values => {
-    await request(endpoint, 'POST', values);
+    await request(endpoint, 'POST', { ...values, submissionId });
     storage('remove', draftKey);
     const saved = shell('NOTE SEALED', 'Your note is in.', card.recipient + ' can open the card on ' +
       dateLabel(card.revealAt) + '.');

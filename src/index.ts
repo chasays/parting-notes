@@ -121,18 +121,25 @@ async function cardRequest(request: Request, db: D1Database, id: string, role: R
     return json({ card, notes: notes.results });
   }
   if (request.method === 'POST' && role === 'guest') {
-    if (!locked) return error('This card has already opened.', 409);
     const body = await readBody(request).catch(() => null);
     const name = trimmed(body?.name, 60);
     const message = trimmed(body?.message, 500);
+    const submissionId = typeof body?.submissionId === 'string' &&
+      /^[a-f0-9-]{36}$/.test(body.submissionId) ? body.submissionId : null;
     if (!name || !message) return error('Enter your name and a message of up to 500 characters.', 400);
     const result = await db.prepare(`
-      INSERT INTO notes (card_id, name, message)
-      SELECT id, ?, ? FROM cards WHERE id = ? AND guest_hash = ?
+      INSERT OR IGNORE INTO notes (card_id, name, message, submission_id)
+      SELECT id, ?, ?, ? FROM cards WHERE id = ? AND guest_hash = ?
         AND reveal_at > ? AND (SELECT count(*) FROM notes WHERE card_id = cards.id) < ?
-    `).bind(name, message, id, digest, Date.now(), maxNotes).run();
-    return result.meta.changes === 1 ? json({ saved: true }, 201)
-      : error('This card is full, closed, or no longer available.', 409);
+    `).bind(name, message, submissionId, id, digest, Date.now(), maxNotes).run();
+    if (result.meta.changes === 1) return json({ saved: true }, 201);
+    if (submissionId) {
+      const saved = await db.prepare(
+        'SELECT 1 FROM notes WHERE card_id = ? AND submission_id = ? AND name = ? AND message = ?',
+      ).bind(id, submissionId, name, message).first();
+      if (saved) return json({ saved: true });
+    }
+    return error(locked ? 'This card has already opened.' : 'This card is full, closed, or no longer available.', 409);
   }
   if (request.method === 'DELETE' && role === 'manage') {
     await db.prepare('DELETE FROM cards WHERE id = ? AND manage_hash = ?').bind(id, digest).run();

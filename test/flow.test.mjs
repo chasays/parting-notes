@@ -23,8 +23,11 @@ test('a shared card accepts messages and keeps them private until the reveal', a
   assert.equal((await send(api + '/view', { token: tokens.guest })).status, 404);
 
   const note = { name: 'Sam', message: 'Thanks for all the Friday demos.' };
-  const posted = await send(api + '/guest', { method: 'POST', body: note, token: tokens.guest });
+  const body = { ...note, submissionId: crypto.randomUUID() };
+  const posted = await send(api + '/guest', { method: 'POST', body, token: tokens.guest });
   assert.equal(posted.status, 201);
+  const retry = await send(api + '/guest', { method: 'POST', body, token: tokens.guest });
+  assert.equal(retry.status, 200);
   for (const role of ['guest', 'manage', 'view']) {
     const response = await send(api + '/' + role, { token: tokens[role] });
     const data = await response.json();
