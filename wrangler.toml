@@ -1,0 +1,9 @@
+name = "parting-notes"
+pages_build_output_dir = "./dist"
+compatibility_date = "2026-06-01"
+
+[[d1_databases]]
+binding = "CARDS"
+database_name = "parting-notes"
+database_id = "c54ab344-0a32-437e-9a6c-c75a9ccb8cff"
+migrations_dir = "migrations"

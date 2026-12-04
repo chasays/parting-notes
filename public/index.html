@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Make an online farewell card for a coworker. Collect messages from the whole team and reveal them together on their last day.">
+  <title>Parting Notes · Online Group Farewell Card</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="site-header frame">
+    <a class="wordmark" href="/" aria-label="Parting Notes home"><span class="mark" aria-hidden="true">✳</span> Parting Notes</a>
+    <nav aria-label="Main navigation"><a href="/demo">View sample card <span aria-hidden="true">↗</span></a></nav>
+  </header>
+  <main id="app" class="frame">
+    <section id="landing">
+      <div class="hero">
+        <div class="intro">
+          <div class="eyebrow"><span></span> ONLINE GROUP FAREWELL CARDS</div>
+          <h1>A goodbye<br>worth <em>keeping.</em></h1>
+          <p>Collect stories and good wishes from the whole team. On their last day, give them a little stack of memories to open.</p>
+          <div class="actions"><a class="button" href="#create">Make a farewell card <span aria-hidden="true">→</span></a><a class="quiet-link" href="/demo">Open a sample</a></div>
+        </div>
+        <a class="art" href="/demo" aria-label="Open the sample farewell card">
+          <span class="spark spark-left" aria-hidden="true">✦</span><span class="spark spark-right" aria-hidden="true">✧</span>
+          <div class="sample-sheet"><span class="stamp" aria-hidden="true">✳</span><span class="sample-to">FOR ALEX</span><span class="sample-salutation">What a run!</span><span class="sample-from">With love, the whole team</span></div>
+          <div class="envelope"><span class="seal" aria-hidden="true">✳</span></div>
+        </a>
+      </div>
+      <section class="steps" aria-label="How it works">
+        <div><h2>Set the date</h2><p>Choose when your teammate can open the card.</p></div>
+        <div><h2>Pass the link around</h2><p>Anyone on the team can leave a note.</p></div>
+        <div><h2>Open it together</h2><p>Share the reveal link or open it on a big screen.</p></div>
+      </section>
+      <section id="create" class="panel create-panel">
+        <div><h2>Make a farewell card</h2><p>Start your card, then invite the people who made the good memories possible.</p></div>
+        <form id="creation">
+          <label>Their name<input name="recipient" placeholder="Alex" maxlength="60" required autocomplete="off" autocapitalize="words" enterkeyhint="next"></label>
+          <label>Your name<input name="organizer" placeholder="Morgan" maxlength="60" required autocomplete="name" autocapitalize="words" enterkeyhint="next"></label>
+          <div class="field">
+            <label for="reveal-at">Reveal date and time</label>
+            <input id="reveal-at" name="revealAt" type="datetime-local" required aria-describedby="timezone">
+            <div class="presets" id="presets" role="group" aria-label="Quick reveal times" hidden></div>
+            <p id="timezone" class="hint" aria-live="polite"></p>
+          </div>
+          <button class="button">Create card <span aria-hidden="true">→</span></button>
+          <p class="error" role="alert"></p>
+          <p class="hint">You’ll get a link for the team, a link for them, and a private link for you. No sign-up needed.</p>
+        </form>
+      </section>
+    </section>
+    <noscript>Enable JavaScript to create, sign, or open a card.</noscript>
+  </main>
+  <footer class="frame site-footer"><a href="/">Parting Notes</a></footer>
+</body>
+</html>
