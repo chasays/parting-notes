@@ -1,3 +1,5 @@
+declare const SITE_ORIGIN: string;
+
 interface Env {
   CARDS: D1Database;
   ASSETS: Fetcher;
@@ -164,8 +166,13 @@ export default {
         return error('Something went wrong. Please try again.', 500);
       }
     }
+    if (url.hostname === 'parting-notes.pages.dev' && (request.method === 'GET' || request.method === 'HEAD')) {
+      url.protocol = 'https:';
+      url.host = new URL(SITE_ORIGIN).host;
+      return Response.redirect(url.href, 301);
+    }
     const privatePage = /^\/(guest|manage|view)\/[a-f0-9]{32}$/.test(url.pathname);
-    if (url.pathname === '/demo' || privatePage) url.pathname = '/';
+    if (privatePage) url.pathname = '/card-shell';
     const asset = await env.ASSETS.fetch(new Request(url, request));
     const headers = new Headers(asset.headers);
     for (const [name, value] of Object.entries(securityHeaders)) headers.set(name, value);

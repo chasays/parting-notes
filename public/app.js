@@ -451,8 +451,8 @@ function manage({ card, tokens }) {
         h('h3', { text: card.locked ? 'On the day, give ' + card.recipient + ' their link' : 'Send ' + card.recipient + ' their link' }),
         linkCard({
           tone: 'recipient', label: 'Recipient link', url: urls.view, shareText: 'Your team made you a farewell card.',
-          note: 'Only for ' + card.recipient + '. Don’t send it to the team. ' + (card.locked
-            ? 'It shows a countdown, then every note. Lovely on a big screen.' : 'It opens every note now.'),
+          note: 'Share this with ' + card.recipient + '. Anyone with this link can read the notes ' + (card.locked
+            ? 'once the card unlocks. Until then, it shows a countdown.' : 'now.'),
           open: 'Preview',
         })))),
     h('details', { class: 'private', open: fresh },
@@ -549,7 +549,7 @@ function guest(card) {
     h('div', { class: 'signature' }, h('span', { 'aria-hidden': 'true', text: '—' }),
       h('label', { class: 'visually-hidden', for: 'note-name', text: 'Your name' }), name),
     h('div', { class: 'letter-foot' },
-      h('p', { class: 'hint', id: 'message-hint', text: 'Sealed until the card opens. Only ' + card.recipient + ' can read it.' }),
+      h('p', { class: 'hint', id: 'message-hint', text: 'Your note stays sealed until the scheduled opening time. After that, anyone with the recipient link can read it.' }),
       counter),
     announce);
 
@@ -712,11 +712,11 @@ function openedView(card, notes, demo) {
   const stage = h('div', { class: 'open-stage' });
   const view = h('section', { class: 'view center night-view' },
     stars(),
-    demo ? h('p', { class: 'sample-tag', text: 'Sample card' }) : eyebrow('A farewell from your team'),
-    title('For ' + card.recipient),
-    h('p', { class: 'description', text: 'A few memories and good wishes from the people who worked with you.' }),
+    demo ? null : eyebrow('A farewell from your team'),
+    title(demo ? 'Sample group farewell card' : 'For ' + card.recipient),
+    h('p', { class: 'description', text: demo ? 'Open Alex’s envelope and read four notes from the team.' : 'A few memories and good wishes from the people who worked with you.' }),
     stage);
-  mount(view, 'For ' + card.recipient, { theme: 'night' });
+  mount(view, demo ? 'Sample Group Farewell Card' : 'For ' + card.recipient, { theme: 'night' });
 
   if (!notes.length) {
     stage.append(h('p', { class: 'meta', text: 'No notes were added before the card opened.' }), nextCardLink(demo));
@@ -754,6 +754,7 @@ function deck(stage, card, notes, demo) {
   let index = 0;
   let seen = 0;
   let celebrated = false;
+  let turning = false;
   const cards = notes.map((note, i) => noteCard(card, note, i, total));
   const finale = h('article', { class: 'note-card finale', 'aria-label': 'The end' },
     h('span', { class: 'finale-mark', 'aria-hidden': 'true', text: '❦' }),
@@ -793,17 +794,27 @@ function deck(stage, card, notes, demo) {
     prev.disabled = index === 0;
     next.replaceChildren(index < total - 1 ? 'Next note' : index === total - 1 ? 'Finish' : 'Read again',
       h('span', { class: 'arrow', 'aria-hidden': 'true', text: index < total ? '→' : '↺' }));
-    if (index === total && !celebrated) {
-      celebrated = true;
-      confetti({ count: 100, y: .45 });
-    }
   };
   const go = to => {
     const target = Math.max(0, Math.min(total, to));
-    if (target === index) return;
+    if (turning || target === index) return;
+    const outgoing = all[index];
+    const forward = target === index + 1;
+    pile.classList.toggle('turning-forward', forward);
     index = target;
     render();
     buzz(6);
+    if (forward) {
+      turning = true;
+      Promise.allSettled(outgoing.getAnimations().map(animation => animation.finished)).then(() => {
+        turning = false;
+        pile.classList.remove('turning-forward');
+        if (index === total && !celebrated) {
+          celebrated = true;
+          confetti({ count: 100, y: .45 });
+        }
+      });
+    }
   };
   next.addEventListener('click', () => go(index >= total ? -total : index + 1));
   prev.addEventListener('click', () => go(index - 1));
@@ -817,7 +828,7 @@ function deck(stage, card, notes, demo) {
   let dx = 0;
   const current = () => all[index];
   pile.addEventListener('pointerdown', event => {
-    if (event.button > 0 || event.target.closest('a, button')) return;
+    if (turning || event.button > 0 || event.target.closest('a, button')) return;
     startX = event.clientX;
     dx = 0;
   });

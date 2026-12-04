@@ -56,3 +56,43 @@ test('the worker rejects invalid reveal dates and serves the app shell on the de
   assert.equal(demo.status, 200);
   assert.match(await demo.text(), /<title>Parting Notes/);
 });
+
+test('public crawl and preview metadata uses the custom domain and excludes private cards', async () => {
+  const origin = 'https://parting-notes.chiphub.top';
+  const paths = ['/', '/demo', '/how-it-works', '/farewell-message-examples'];
+  const sitemap = await send('/sitemap.xml');
+  assert.equal(sitemap.status, 200);
+  const urls = [...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
+  assert.deepEqual(urls, paths.map(path => origin + path));
+
+  const robots = await send('/robots.txt');
+  assert.equal(robots.status, 200);
+  assert.ok((await robots.text()).includes('Sitemap: ' + origin + '/sitemap.xml'));
+
+  for (const path of paths) {
+    const page = await send(path);
+    assert.equal(page.status, 200);
+    const html = await page.text();
+    assert.ok(html.includes(`<link rel="canonical" href="${origin + path}">`), path);
+    assert.ok(html.includes(`<meta property="og:url" content="${origin + path}">`), path);
+    assert.ok(html.includes(`<meta property="og:image" content="${origin}/parting-notes-preview.png">`), path);
+    assert.match(html, /href="\/favicon\.png"/);
+    assert.equal([...html.matchAll(/<h1\b/g)].length, 1, path);
+    const jsonLd = html.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)?.[1];
+    assert.ok(jsonLd, path);
+    assert.equal(JSON.parse(jsonLd)['@graph'][0].url, origin + path);
+  }
+
+  for (const path of ['/favicon.png', '/parting-notes-preview.png']) {
+    const asset = await send(path);
+    assert.equal(asset.status, 200);
+    assert.equal(asset.headers.get('Content-Type'), 'image/png');
+  }
+
+  for (const role of ['guest', 'manage', 'view']) {
+    const page = await send('/' + role + '/' + '0'.repeat(32));
+    assert.equal(page.status, 200);
+    assert.equal(page.headers.get('X-Robots-Tag'), 'noindex, nofollow');
+    assert.doesNotMatch(await page.text(), /rel="canonical"|property="og:|application\/ld\+json/);
+  }
+});
